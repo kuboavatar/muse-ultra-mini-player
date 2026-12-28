@@ -121,7 +121,9 @@ def main():
     chunks = split_chunks(text)
     if not chunks:
         raise SystemExit("テキストが空です。喋らせる文を書いてください。")
-    wavs = [generate(c) for c in chunks]
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        wavs = list(ex.map(generate, chunks))
     html = (ROOT / "assets/card-template-ultra.html").read_text(encoding="utf-8")
     html = (html.replace("__CHUNKS__", json.dumps([data_url(p, a.format) for p in wavs]))
                 .replace("__PEAKS__", json.dumps(peaks(wavs)))
