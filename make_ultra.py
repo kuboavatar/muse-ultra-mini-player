@@ -7,8 +7,9 @@
 使い方:
   python3 make_ultra.py --text-file reply.txt --out card.html --history-id <ID>
 """
-import argparse, base64, hashlib, json, re, subprocess, sys, tempfile, wave
+import argparse, base64, hashlib, json, os, re, subprocess, sys, tempfile, threading, wave
 from array import array
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -42,13 +43,18 @@ def generate(chunk):
     if out.exists():
         return out
     CACHE.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory() as td:
-        mp3 = Path(td) / "chunk.mp3"
-        subprocess.run([TTS, "speak", "--language", "ja",
-                        "--output", str(mp3), "--text-stdin"],
-                       input=chunk.encode(), check=True, capture_output=True)
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3),
-                        "-ac", "1", "-ar", "24000", str(out)], check=True)
+    tmp = CACHE / f"{out.stem}.{os.getpid()}.{threading.get_ident()}.tmp.wav"
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            mp3 = Path(td) / "chunk.mp3"
+            subprocess.run([TTS, "speak", "--language", "ja",
+                            "--output", str(mp3), "--text-stdin"],
+                           input=chunk.encode(), check=True, capture_output=True)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3),
+                            "-ac", "1", "-ar", "24000", str(tmp)], check=True)
+        tmp.replace(out)
+    finally:
+        tmp.unlink(missing_ok=True)
     return out
 
 def data_url(wav_path, fmt="mp3"):
@@ -121,9 +127,10 @@ def main():
     chunks = split_chunks(text)
     if not chunks:
         raise SystemExit("テキストが空です。喋らせる文を書いてください。")
-    import concurrent.futures
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-        wavs = list(ex.map(generate, chunks))
+    unique = list(dict.fromkeys(chunks))
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        list(ex.map(generate, unique))
+    wavs = [cache_path(c) for c in chunks]
     html = (ROOT / "assets/card-template-ultra.html").read_text(encoding="utf-8")
     html = (html.replace("__CHUNKS__", json.dumps([data_url(p, a.format) for p in wavs]))
                 .replace("__PEAKS__", json.dumps(peaks(wavs)))
