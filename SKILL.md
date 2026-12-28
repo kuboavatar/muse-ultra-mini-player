@@ -22,6 +22,8 @@
 
 ### 2. カード HTML を生成する
 
+生成は文ごとに最大8並列で行う。順番生成に戻さない。
+
 ```sh
 python3 make_ultra.py \
   --text-file history/<chat>/<履歴ID>-reply.txt \
