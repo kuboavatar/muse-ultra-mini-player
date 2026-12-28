@@ -1,0 +1,46 @@
+<style>
+*{box-sizing:border-box}
+.ump{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid #d4d4d8;border-radius:14px;background:#fff;color:#111;font-family:inherit}
+html[data-theme="dark"] .ump{background:#26262a;border-color:#4a4a52;color:#f2f2f5}
+.ump button{flex:0 0 auto;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.ump .wave{flex:1 1 0;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:2px;height:36px;cursor:pointer}
+.ump .bar{flex:0 0 3px;width:3px;border-radius:2px;background:#c9c9cf}
+html[data-theme="dark"] .ump .bar{background:#55555e}
+.ump .bar.on{background:#111}
+html[data-theme="dark"] .ump .bar.on{background:#f2f2f5}
+.ump .time{flex:0 0 auto;font-size:14px;opacity:.75;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<div class="ump">
+<button id="ump-btn" aria-label="再生"></button>
+<div class="wave" id="ump-wave"></div>
+<div class="time" id="ump-time">0:00 / 0:00</div>
+</div>
+<script>
+(function(){
+var CHUNKS=__CHUNKS__, PEAKS=__PEAKS__, HID=__HID__;
+var btn=document.getElementById('ump-btn'),wave=document.getElementById('ump-wave'),timeEl=document.getElementById('ump-time');
+var bars=[];
+function renderBars(){var w=wave.clientWidth||170;var n=Math.max(22,Math.min(PEAKS.length,Math.floor((w+2)/5)));wave.innerHTML='';bars=[];for(var i=0;i<n;i++){var a=Math.floor(i*PEAKS.length/n),b=Math.max(a+1,Math.floor((i+1)*PEAKS.length/n)),p=0;for(var j=a;j<b;j++)p=Math.max(p,PEAKS[j]);var d=document.createElement('div');d.className='bar';d.style.height=Math.max(12,Math.round(p*100))+'%';wave.appendChild(d);bars.push(d);}}
+renderBars();requestAnimationFrame(function(){renderBars();draw();});window.addEventListener('resize',function(){renderBars();draw();});
+var audio=new Audio(),idx=0,playing=false,total=0,durs=[];
+function fmt(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function icon(){btn.innerHTML=playing?'<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>':'<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';}
+function elapsed(){var e=0;for(var i=0;i<idx;i++)e+=durs[i]||0;return e+(audio.currentTime||0);}
+function draw(){var r=total?elapsed()/total:0;var n=Math.round(r*bars.length);bars.forEach(function(b,i){b.classList.toggle('on',i<n);});timeEl.textContent=fmt(elapsed())+' / '+fmt(total);}
+CHUNKS.forEach(function(c,i){var a=new Audio(c);a.addEventListener('loadedmetadata',function(){durs[i]=a.duration;total=durs.reduce(function(x,y){return x+(y||0);},0);draw();});});
+function startPlay(){var p;try{p=audio.play();}catch(e){playing=false;icon();return;}playing=true;icon();if(p&&p.catch)p.catch(function(){playing=false;icon();});}
+function playFrom(i,off){if(!CHUNKS.length)return;idx=i;audio.src=CHUNKS[idx];var go=function(){try{audio.currentTime=off||0;}catch(e){}startPlay();};if(off){audio.addEventListener('loadedmetadata',go,{once:true});audio.load();}else go();}
+audio.addEventListener('timeupdate',draw);
+audio.addEventListener('ended',function(){if(idx+1<CHUNKS.length){playFrom(idx+1,0);}else{playing=false;idx=0;audio.src=CHUNKS[0];icon();draw();}});
+btn.onclick=function(){if(!CHUNKS.length)return;if(playing){audio.pause();playing=false;icon();}else{if(!audio.src)audio.src=CHUNKS[idx];startPlay();}};
+wave.onclick=function(ev){if(!CHUNKS.length||!total)return;var r=wave.getBoundingClientRect();var ratio=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));var target=ratio*total,acc=0;for(var i=0;i<CHUNKS.length;i++){if(target<=acc+(durs[i]||0)){playFrom(i,target-acc);return;}acc+=durs[i]||0;}playFrom(CHUNKS.length-1,0);};
+icon();draw();
+// 自動再生: 最新かつ未再生のときだけ
+var decided=false;
+function decide(st){if(decided)return;decided=true;st=st||{};
+  if(!st.played){try{window.hatchWidget.setState(Object.assign({},st,{played:true,historyId:HID}));}catch(e){}
+    setTimeout(function(){if(!playing)btn.click();},400);}}
+try{window.addEventListener('hatch-widget-state',function(ev){decide(ev&&ev.detail&&ev.detail.state);});}catch(e){}
+setTimeout(function(){var st={};try{st=window.hatchWidget.getState({played:false})||{};}catch(e){}decide(st);},2500);
+})();
+</script>
