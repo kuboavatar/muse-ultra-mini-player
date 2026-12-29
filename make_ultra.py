@@ -7,7 +7,7 @@
 使い方:
   python3 make_ultra.py --text-file reply.txt --out card.html --history-id <ID>
 """
-import argparse, base64, hashlib, json, os, re, subprocess, sys, tempfile, threading, wave
+import argparse, base64, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, wave
 from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -34,27 +34,36 @@ def split_chunks(text, max_chars=40):
         if buf: chunks.append(buf)
     return chunks
 
-def cache_path(text):
-    key = hashlib.sha1(f"muse-voice|1.0|{text}".encode()).hexdigest()
+def cache_path(conversation, voice, text):
+    # 控えは同じ会話・同じ話者（声）・同じ文のときだけ使う。
+    # 別の会話や別の声の控えは使わない。
+    key = hashlib.sha1(f"{conversation}|{voice}|1.0|{text}".encode()).hexdigest()
     return CACHE / f"{key}.wav"
 
-def generate(chunk):
-    out = cache_path(chunk)
-    if out.exists():
-        return out
+def synthesize(chunk, out):
+    """文を生成して out へ置き、実際に使われた声の識別子を返す。"""
     CACHE.mkdir(exist_ok=True)
+    # 並列生成・同時実行で控えの置き場がぶつからないよう、一時名で作って移す。
     tmp = CACHE / f"{out.stem}.{os.getpid()}.{threading.get_ident()}.tmp.wav"
     try:
         with tempfile.TemporaryDirectory() as td:
             mp3 = Path(td) / "chunk.mp3"
-            subprocess.run([TTS, "speak", "--language", "ja",
-                            "--output", str(mp3), "--text-stdin"],
-                           input=chunk.encode(), check=True, capture_output=True)
+            r = subprocess.run([TTS, "speak", "--language", "ja",
+                                "--output", str(mp3), "--text-stdin"],
+                               input=chunk.encode(), check=True, capture_output=True)
+            voice = json.loads(r.stdout.decode()).get("voice") or "muse-voice"
             subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3),
                             "-ac", "1", "-ar", "24000", str(tmp)], check=True)
-        tmp.replace(out)
+        shutil.move(str(tmp), str(out))
     finally:
         tmp.unlink(missing_ok=True)
+    return voice
+
+def generate(chunk, conversation, voice):
+    out = cache_path(conversation, voice, chunk)
+    if out.exists():
+        return out
+    synthesize(chunk, out)
     return out
 
 def data_url(wav_path, fmt="mp3"):
@@ -122,15 +131,32 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--history-id", required=True)
     ap.add_argument("--format", default="mp3", choices=["mp3", "opus"])
+    ap.add_argument("--conversation", default=None,
+                    help="会話の識別子。省略時は text-file の置き場の名前を使う")
     a = ap.parse_args()
+    conversation = a.conversation or (
+        a.text_file.parent.name if a.text_file.parent.name not in ("", "history")
+        else "default")
     text = a.text_file.read_text(encoding="utf-8").strip()
     chunks = split_chunks(text)
     if not chunks:
         raise SystemExit("テキストが空です。喋らせる文を書いてください。")
+    # 最初の一文は控えを使わず生成し、返り値で今の声を確かめる。
+    # 残りは同じ会話・同じ声・同じ文の控えだけを使い、最大8並列で生成する。
     unique = list(dict.fromkeys(chunks))
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        list(ex.map(generate, unique))
-    wavs = [cache_path(c) for c in chunks]
+    CACHE.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as td:
+        first_wav = Path(td) / "first.wav"
+        voice = synthesize(unique[0], first_wav)
+        first_out = cache_path(conversation, voice, unique[0])
+        shutil.move(str(first_wav), str(first_out))
+    generated = {unique[0]: first_out}
+    rest = unique[1:]
+    if rest:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            generated.update(zip(rest, pool.map(
+                lambda c: generate(c, conversation, voice), rest)))
+    wavs = [generated[c] for c in chunks]
     html = (ROOT / "assets/card-template-ultra.html").read_text(encoding="utf-8")
     html = (html.replace("__CHUNKS__", json.dumps([data_url(p, a.format) for p in wavs]))
                 .replace("__PEAKS__", json.dumps(peaks(wavs)))
