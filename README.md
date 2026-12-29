@@ -23,6 +23,7 @@ python3 make_ultra.py --text-file reply.txt --out card.html --history-id <返事
 - デフォルトでは **MP3 32kbps** でカードへ埋め込まれます。
 - カードの上限は **1MB（1,000,000バイト）** で、MP3 32kbps では約3分まで入ります。上限を超えるとエラーで停止します。
 - `--format opus` を付けると **Opus 24kbps** になり約2割軽くなります（ただし Safari 18.4 より前では鳴らないことがあります）。
+- `--conversation <会話ID>` でキャッシュ分離に使う会話識別子を明示できます（省略時は `--text-file` の親フォルダ名を使い、不明なら `default`）。
 
 ## 必要なもの
 
