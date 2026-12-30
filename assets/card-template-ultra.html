@@ -45,14 +45,15 @@ audio.addEventListener('ended',function(){if(idx+1<CHUNKS.length){playFrom(idx+1
 btn.onclick=function(){if(!CHUNKS.length)return;if(playing){audio.pause();playing=false;icon();}else{if(!audio.src)audio.src=CHUNKS[idx];startPlay();}};
 wave.onclick=function(ev){if(!CHUNKS.length||!total)return;var r=wave.getBoundingClientRect();var ratio=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));var target=ratio*total,acc=0;for(var i=0;i<CHUNKS.length;i++){if(target<=acc+(durs[i]||0)){playFrom(i,target-acc);return;}acc+=durs[i]||0;}playFrom(CHUNKS.length-1,0);};
 // 保存メニュー: 時間を押すと開き、環境に合う出口だけを出す
-var saveMenu=document.getElementById('ump-save-menu'),saveShare=document.getElementById('ump-save-share'),saveLink=document.getElementById('ump-save-link'),saveClose=document.getElementById('ump-save-close');
+var saveMenu=document.getElementById('ump-save-menu'),saveShare=document.getElementById('ump-save-share'),saveLink=document.getElementById('ump-save-link'),saveClose=document.getElementById('ump-save-close'),saveUrl='';
 function audioMime(){var m=/^data:([^;,]+)/.exec(CHUNKS[0]||'');return m?m[1]:'audio/mpeg';}
 function audioName(){var id=String(HID||'').replace(/[^A-Za-z0-9_-]/g,'');var base='muse-voice'+(id?'-'+id:'');return base+(audioMime().indexOf('opus')>=0||audioMime().indexOf('ogg')>=0?'.opus':'.mp3');}
 function audioBlob(){var parts=CHUNKS.map(function(c){var b=atob(c.split(',')[1]||''),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;});return new Blob(parts,{type:audioMime()});}
-function isPhone(){var ua=navigator.userAgent||'';var ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);var coarse=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches);if(!ios||!coarse||!navigator.canShare)return false;try{var file=new File([audioBlob()],audioName(),{type:audioMime()});return navigator.canShare({files:[file]});}catch(e){return false;}}
-function resetSaveMenu(){saveShare.textContent='ダウンロード';saveLink.textContent='右クリックで保存';saveClose.textContent='閉じる';saveLink.download=audioName();if(saveLink.href)URL.revokeObjectURL(saveLink.href);saveLink.href=URL.createObjectURL(audioBlob());var phone=isPhone();saveShare.style.display=phone?'':'none';saveLink.style.display=phone?'none':'';}
-timeEl.onclick=function(ev){ev.stopPropagation();if(!CHUNKS.length)return;resetSaveMenu();saveMenu.style.display='flex';};
-saveClose.onclick=function(){saveMenu.style.display='none';resetSaveMenu();};
+function isPhone(blob){var ua=navigator.userAgent||'';var ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);var coarse=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches);if(!ios||!coarse||!navigator.canShare)return false;try{var file=new File([blob||audioBlob()],audioName(),{type:audioMime()});return navigator.canShare({files:[file]});}catch(e){return false;}}
+function clearSaveMenu(){saveShare.textContent='ダウンロード';saveLink.textContent='右クリックで保存';saveClose.textContent='閉じる';if(saveUrl){URL.revokeObjectURL(saveUrl);saveUrl='';}saveLink.removeAttribute('href');}
+function openSaveMenu(){clearSaveMenu();var blob=audioBlob();saveLink.download=audioName();var phone=isPhone(blob);if(!phone){saveUrl=URL.createObjectURL(blob);saveLink.href=saveUrl;}saveShare.style.display=phone?'':'none';saveLink.style.display=phone?'none':'';saveMenu.style.display='flex';}
+timeEl.onclick=function(ev){ev.stopPropagation();if(!CHUNKS.length)return;openSaveMenu();};
+saveClose.onclick=function(){saveMenu.style.display='none';clearSaveMenu();};
 saveShare.onclick=async function(){try{var file=new File([audioBlob()],audioName(),{type:audioMime()});await navigator.share({files:[file]});saveShare.textContent='保存済み';}catch(e){saveShare.textContent=(e&&e.name==='AbortError')?'ダウンロード':'保存失敗';}};
 saveLink.addEventListener('dragstart',function(ev){try{ev.dataTransfer.setData('DownloadURL',audioMime()+':'+audioName()+':'+saveLink.href);ev.dataTransfer.setData('text/uri-list',saveLink.href);}catch(e){}});
 icon();draw();
