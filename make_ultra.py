@@ -73,7 +73,8 @@ def data_url(wav_path, fmt="mp3"):
         mime = "audio/ogg;codecs=opus"
     else:
         cmd = ["ffmpeg", "-v", "error", "-i", str(wav_path),
-               "-codec:a", "libmp3lame", "-b:a", "32k", "-f", "mp3", "-"]
+               "-codec:a", "libmp3lame", "-b:a", "32k",
+               "-write_id3v1", "0", "-id3v2_version", "0", "-f", "mp3", "-"]
         mime = "audio/mpeg"
     out = subprocess.run(cmd, check=True, capture_output=True).stdout
     return f"data:{mime};base64," + base64.b64encode(out).decode()
