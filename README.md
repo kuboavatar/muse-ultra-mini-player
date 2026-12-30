@@ -26,6 +26,17 @@ python3 make_ultra.py --text-file reply.txt --out card.html --history-id <返事
 - `--format opus` を付けると **Opus 24kbps** になり約2割軽くなります（ただし Safari 18.4 より前では鳴らないことがあります）。
 - `--conversation <会話ID>` でキャッシュ分離に使う会話識別子を明示できます（省略時は `--text-file` の親フォルダ名を使い、不明なら `default`）。
 
+## VOICEVOX互換エンジンの対応状況
+
+この単体版は Muse の声だけです。カードに話者を選ぶ場所はありません。
+
+WebSpeech（端末の声）や、VOICEVOX互換エンジン（VOICEVOX／Nemo／
+SHAREVOX／COEIROINK v1・v2／LMROID／ITVOICE／AivisSpeech）の他の話者を
+使いたいときは、通常版（irodori-muse-speaker）をご利用ください。
+通常版では棚分け（500000台〜580000台）で話者を選べ、同梱の Ultra の形でも
+話者番号を指定して喋らせられます（例: ずんだもん ノーマルは 500003）。
+対応の詳しい表は通常版の README を参照してください。
+
 ## 必要なもの
 
 - Muse のワークスペース（このフォルダを置く場所）
@@ -51,6 +62,7 @@ python3 make_ultra.py --text-file reply.txt --out card.html --history-id <返事
 
 ## 変更履歴
 
+- **2026-12-31**: VOICEVOX互換エンジンの対応状況を追記しました（単体版は Muse の声だけ、棚の話者は通常版側）。
 - **2026-12-30**: 保存メニューを追加しました。右側の時間を押すと、環境を読んで iPhone では「ダウンロード」、PC では「右クリックで保存」だけを出します。メニューは開くたびに表示を最初へ戻し、結果は「保存済み」「保存失敗」と出ます。保存するファイル名には返事ごとの履歴IDが付きます。
 
 ## ライセンス
