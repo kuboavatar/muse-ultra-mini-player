@@ -1,21 +1,27 @@
 # Ultra mini Player
 
-**返事が、届いた瞬間に喋り出す。一番軽いプレイヤーの形。**
+**Museの返事が、届いた瞬間に喋り出す。一番軽いプレイヤーの形。**
 
 ![Ultra mini Player](assets/ultra-mini-player.png)
 
-再生ボタン・波形・時間だけの最小プレイヤーです。  
-話者切り替え・ロック・スキン切り替えはありません。  
-話者は Muse の声（自分のアシスタントの声）だけです。声ファイルも外部エンジンも同梱しません。
-
-返事のたびに音声を作って HTML カードへ埋め込み、チャットに表示します。  
-添付ファイルは使いません。届いたら自動で喋り、再生済みの印を保存するので開き直しでは喋りません。  
-波形を押すと、その位置から再生できます。明暗は表示テーマに自動で合わせます。  
-右側の時間を押すと保存メニューが開きます。iPhoneでは「ダウンロード」から共有画面を開いて保存でき、PCでは「右クリックで保存」を右クリックして保存できます。メニューは開くたびに環境を読み直し、表示も最初へ戻ります。
+再生ボタン・波形・時間だけの最小プレイヤーです。
+話者は Muse の声（自分のアシスタントの声）だけです。声ファイル、外部エンジンも同梱しません。
+返事のたびに音声を作りHTML カードへ埋め込み、チャットに表示し自動で喋ります。
+波形を押すと、その位置から再生できます。表示テーマに明暗を自動で合わせます。
+右側の時間を押すと保存メニューが開きます。
+iPhoneでは「ダウンロード」から共有画面を開いて保存、PCでは「右クリックで保存」で保存できます。
 
 ## 使い方
 
-このフォルダ内で実行します。
+### 1. かんたん導入（ユーザー側の操作）
+
+1. [Releases](https://github.com/kuboavatar/muse-ultra-mini-player/releases/latest) から最新の ZIP（`muse-ultra-mini-player-v1.0.3.zip`）をダウンロードします。
+2. **ZIP は解凍せず、そのまま Muse のテキストチャットへドラッグ（または `+` ボタンで添付）して「これで喋って」と送ります。**
+3. Muse が自分のワークスペースへ展開し、同梱の `SETUP.md` / `SKILL.md` に沿って自動でセットアップします。
+
+### 2. カードの生成コマンド（Muse が内部で実行）
+
+セットアップ後は、Muse が返事のたびにワークスペース内のこのフォルダで次を実行してカードを生成します（ユーザーが手動で実行する必要はありません）。
 
 ```sh
 python3 make_ultra.py --text-file reply.txt --out card.html --history-id <返事ごとに一意なID>
@@ -26,38 +32,40 @@ python3 make_ultra.py --text-file reply.txt --out card.html --history-id <返事
 - `--format opus` を付けると **Opus 24kbps** になり約2割軽くなります（ただし Safari 18.4 より前では鳴らないことがあります）。
 - `--conversation <会話ID>` でキャッシュ分離に使う会話識別子を明示できます（省略時は `--text-file` の親フォルダ名を使い、不明なら `default`）。
 
-## VOICEVOX互換エンジンの対応状況
+## 他の声・多機能版を使いたいとき
 
-この単体版は Muse の声だけです。カードに話者を選ぶ場所はありません。
+この単体版は **Muse の声専用** です（カードに話者切り替えはありません）。  
+他の声や追加機能を使いたい場合は、通常版の **[irodori-muse-speaker](https://github.com/kuboavatar/irodori-muse-speaker)** をご利用ください。
 
-WebSpeech（端末の声）や、VOICEVOX互換エンジン（VOICEVOX／Nemo／
-SHAREVOX／COEIROINK v1・v2／LMROID／ITVOICE／AivisSpeech）の他の話者を
-使いたいときは、通常版（irodori-muse-speaker）をご利用ください。
-通常版では棚分け（500000台〜580000台）で話者を選べ、同梱の Ultra の形でも
-話者番号を指定して喋らせられます（例: ずんだもん ノーマルは 500003）。
-対応の詳しい表は通常版の README を参照してください。
+- **使える声**: Irodori-TTS v5（サチコ／ホムペくん）・`chibi-tts`（mio／yamato）・端末の声（WebSpeech）・VOICEVOX 互換エンジン＆各種受け口（VOICEVOX / Nemo / SHAREVOX / ITVOICE / AivisSpeech / COEIROINK v2 / AivisCloud など 500000〜650000台）
+- **追加機能**: カード上での話者切替・ロック・再生速度／文間隔調整・スタックチャンプラグ（顔カード）
+- 通常版にも Ultra mini Player が同梱されており、話者番号を指定して喋らせることができます（例: ずんだもん ノーマルは `500003`）。
 
 ## 必要なもの
+
+**ユーザーが追加で用意するものはありません。**
 
 - Muse のワークスペース（このフォルダを置く場所）
 - Python 3
 - `ffmpeg`（音声の変換・圧縮に使用）
 
-音声生成には Muse 標準の `/opt/hatch/bin/tts` を使うため、外部エンジンやモデルの導入は不要です。  
-導入手順は [SETUP.md](SETUP.md)、Muse AI 向けの毎回の運用手順は [SKILL.md](SKILL.md) を参照してください。
+音声生成には Muse 標準の `/opt/hatch/bin/tts` を使い、外部エンジンやモデルの導入は不要です。  
+導入手順は SETUP.md 、Muse AI 向けの毎回の運用手順は SKILL.md を参照してください。
 
 ## 仕様
 
-- **レスポンシブ波形**: 線の太さは 3px で、表示幅に合わせて本数（22〜136本）が自動調整され、秒数へはみ出しません。波形クリックでのシークは音声の長さ読み込み後に行います。
-- **自動再生と再生済み管理**: `window.hatchWidget` の状態を使って未再生のときだけ自動再生します。ブラウザの自動再生制限で弾かれた場合は停止表示へ戻ります。
-- **テーマ追従**: ライトは白ベース、ダークは濃いグレー（`html[data-theme="dark"]`）に自動で合わせます。
-- **文分割とキャッシュ**: 句点・改行（長文は読点）で分割して生成し、最初の一文で今の声を確かめ、同じ会話・同じ声・同じ文のときだけ `cache/` の音声を再利用します。別の会話や別の声のキャッシュは使いません。
+- **とにかく速い**（最大8並列生成＋会話・声別の賢いキャッシュ）
+- **超軽量＆邪魔にならない**（カード型約 4KB・レスポンシブ波形シーク・テーマ自動追従）
+- **最新カードだけ自動再生＆ワンタップ音声保存**（iPhone 共有シート／PC 右クリック・ドラッグ保存）
+- **添付ファイルなしでチャットがスッキリ**
 
-## Chromeで自動再生しないとき
+## Chrome / Edge で自動再生しないとき
 
-PCのChromeでは、ブラウザの自動再生制限でカードが自動で喋らないことがあります（FirefoxやiPhoneでは喋るのにChromeだけ喋らない、という形です）。Chromeの通常の設定には自動再生を許可するスイッチがありません。音声の許可リスト（`chrome://settings/content/sound`）へ入れても自動再生の許可にはなりません。
+PC の Chrome や Edge では、ブラウザの自動再生制限でカードが自動で喋らないことがあります（Chrome の通常設定や音声許可では解除できません）。以下の手順で muse.ai を許可してください。
 
-Windowsでは、管理者として開いたPowerShellで、自動再生の許可リスト（AutoplayAllowlist）へMuseのサイトを入れると自動再生できるようになります（2027-01-02に実機で確認）。
+### Chrome（Windows）
+
+管理者として PowerShell を開き、次を実行して許可リスト（AutoplayAllowlist）へ追加します。
 
 ```powershell
 New-Item -Path 'HKLM:\Software\Policies\Google\Chrome\AutoplayAllowlist' -Force | Out-Null
@@ -65,26 +73,36 @@ Set-ItemProperty -Path 'HKLM:\Software\Policies\Google\Chrome\AutoplayAllowlist'
 Set-ItemProperty -Path 'HKLM:\Software\Policies\Google\Chrome\AutoplayAllowlist' -Name '2' -Value '[*.]muse.ai' -Type String
 ```
 
-入れたらChromeを完全に閉じて開き直してください。`chrome://policy` を開き、`AutoplayAllowlist` の右側が「未設定」でなくなっていれば入っています。なお `HKCU:` 配下へ入れようとするとアクセスが拒否されることがあります。その場合は上記のとおり管理者PowerShellで `HKLM:` 配下へ入れてください。
+Chrome を完全に閉じて開き直します。
 
-Edgeでは設定画面で許可できます。アドレスバーに `edge://settings/content/mediaAutoplay` と入れて開き、上の「サイト上でオーディオとビデオを自動再生するかどうかを制御します」は「制限」のままにして、下の「カスタマイズされた動作」の「許可」にある「サイトの追加」で `https://muse.ai` を追加してください。ページを更新すると自動再生できるようになります（2027-01-02に実機で確認）。
+アドレスバーで chrome://policy を開き、AutoplayAllowlist が設定されていれば完了です。（右側が「未設定」でない状態）
+
+注意：音声の許可リスト（`chrome://settings/content/sound`）へ入れても自動再生の許可にはなりません。
+
+### Edge（設定画面から許可）
+
+1. アドレスバーに `edge://settings/content/mediaAutoplay` と入れて開きます。
+2. 下部の **「カスタマイズされた動作」→「許可」→「サイトの追加」** で `https://muse.ai` を追加します（上の全体設定は「制限」のままで構いません）。
+3. Muse のページを再読み込みすれば自動再生されます。
 
 ## 部品
 
 - `make_ultra.py` — 音声生成・キャッシュ・圧縮・波形計算・HTML 組み立て
-- `assets/card-template-ultra.html` — カードの型（約4KB）
-- `cache/` — 生成済み音声（24kHz モノラル WAV）のキャッシュ置き場（Git 管理外）
-- `history/` — 返事テキストと生成カードの作業置き場（Git 管理外）
+- `assets/card-template-ultra.html` — カードの型（約8KB）
+- `SETUP.md` — 導入・動作確認手順
+- `SKILL.md` — Muse 向けの毎返事運用手順
+- `cache/` — 生成済み音声（24kHz モノラル WAV）のキャッシュ
+- `history/` — 返事テキストと生成カード
 
 ## 変更履歴
 
-- **2027-01-02**: Chromeで自動再生しないときの対処（AutoplayAllowlistへの登録手順）を追記しました。
-- **2026-12-31**: VOICEVOX互換エンジンの対応状況を追記しました（単体版は Muse の声だけ、棚の話者は通常版側）。
-- **2026-12-30**: 保存メニューを追加しました。右側の時間を押すと、環境を読んで iPhone では「ダウンロード」、PC では「右クリックで保存」だけを出します。メニューは開くたびに表示を最初へ戻し、結果は「保存済み」「保存失敗」と出ます。保存するファイル名には返事ごとの履歴IDが付きます。
+- **2027-01-02**: Chrome / Edge で自動再生しないときの対処手順を追記し、README 全体を整理。
+- **2026-12-31**: 他の声・多機能版を使いたい方向けに、通常版（`irodori-muse-speaker`）への案内を追記。
+- **2026-12-30**: 音声の保存メニューを追加（右側の時間タップで iPhone は共有シート、PC は右クリック保存に対応）。
 
 ## ライセンス
 
-コードと文書は MIT（KuboAvatar）です。[LICENSE](LICENSE) を参照してください。
+コードと文書は MIT（KuboAvatar）です。LICENSE を参照してください。
 
 ## 免責・注意
 
