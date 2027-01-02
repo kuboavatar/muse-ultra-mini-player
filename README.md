@@ -53,6 +53,22 @@ SHAREVOX／COEIROINK v1・v2／LMROID／ITVOICE／AivisSpeech）の他の話者�
 - **テーマ追従**: ライトは白ベース、ダークは濃いグレー（`html[data-theme="dark"]`）に自動で合わせます。
 - **文分割とキャッシュ**: 句点・改行（長文は読点）で分割して生成し、最初の一文で今の声を確かめ、同じ会話・同じ声・同じ文のときだけ `cache/` の音声を再利用します。別の会話や別の声のキャッシュは使いません。
 
+## Chromeで自動再生しないとき
+
+PCのChromeでは、ブラウザの自動再生制限でカードが自動で喋らないことがあります（FirefoxやiPhoneでは喋るのにChromeだけ喋らない、という形です）。Chromeの通常の設定には自動再生を許可するスイッチがありません。音声の許可リスト（`chrome://settings/content/sound`）へ入れても自動再生の許可にはなりません。
+
+Windowsでは、管理者として開いたPowerShellで、自動再生の許可リスト（AutoplayAllowlist）へMuseのサイトを入れると自動再生できるようになります（2027-01-02に実機で確認）。
+
+```powershell
+New-Item -Path 'HKLM:\Software\Policies\Google\Chrome\AutoplayAllowlist' -Force | Out-Null
+Set-ItemProperty -Path 'HKLM:\Software\Policies\Google\Chrome\AutoplayAllowlist' -Name '1' -Value 'https://muse.ai' -Type String
+Set-ItemProperty -Path 'HKLM:\Software\Policies\Google\Chrome\AutoplayAllowlist' -Name '2' -Value '[*.]muse.ai' -Type String
+```
+
+入れたらChromeを完全に閉じて開き直してください。`chrome://policy` を開き、`AutoplayAllowlist` の右側が「未設定」でなくなっていれば入っています。なお `HKCU:` 配下へ入れようとするとアクセスが拒否されることがあります。その場合は上記のとおり管理者PowerShellで `HKLM:` 配下へ入れてください。
+
+Edgeでは設定画面で許可できます。アドレスバーに `edge://settings/content/mediaAutoplay` と入れて開き、上の「サイト上でオーディオとビデオを自動再生するかどうかを制御します」は「制限」のままにして、下の「カスタマイズされた動作」の「許可」にある「サイトの追加」で `https://muse.ai` を追加してください。ページを更新すると自動再生できるようになります（2027-01-02に実機で確認）。
+
 ## 部品
 
 - `make_ultra.py` — 音声生成・キャッシュ・圧縮・波形計算・HTML 組み立て
@@ -62,6 +78,7 @@ SHAREVOX／COEIROINK v1・v2／LMROID／ITVOICE／AivisSpeech）の他の話者�
 
 ## 変更履歴
 
+- **2027-01-02**: Chromeで自動再生しないときの対処（AutoplayAllowlistへの登録手順）を追記しました。
 - **2026-12-31**: VOICEVOX互換エンジンの対応状況を追記しました（単体版は Muse の声だけ、棚の話者は通常版側）。
 - **2026-12-30**: 保存メニューを追加しました。右側の時間を押すと、環境を読んで iPhone では「ダウンロード」、PC では「右クリックで保存」だけを出します。メニューは開くたびに表示を最初へ戻し、結果は「保存済み」「保存失敗」と出ます。保存するファイル名には返事ごとの履歴IDが付きます。
 
